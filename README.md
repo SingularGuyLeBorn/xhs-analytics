@@ -19,7 +19,7 @@
 - **🌐 双端数据**：创作者中心后台（浏览/点赞/收藏/评论/分享）+ 前台公开页（标题/正文/图片/top 评论）。
 - **🍪 一次登录，长期复用**：扫码登录后 cookies 持久化到 `secrets/`，后续自动恢复会话。
 - **📦 批量归档**：一键把全部已发布笔记的**正文 + 图片**下载到本地，建立个人内容资产库。
-- **🎯 cheat-on-content 融合**：内置 `adapter` 命令，直接为每篇笔记生成 `report.md`，接入内容校准闭环。
+- **🎯 cheat-on-content 融合**：核心能力（公开页解析、批量归档、账号汇总）已向上游官方 `xhs-explore` adapter 提 PR；本地仍保留 `adapter` 命令作为兼容入口。
 - **📊 本地报告**：基于原始数据生成本地 Markdown + HTML 汇总报告，支持自定义 Top / Latest 数量。
 - **🖥️ 系统 Chrome**：直接调用本机 Google Chrome，无需额外下载 Chromium。
 - **🧪 测试覆盖**：核心公开页解析、API 拦截逻辑均有单元测试。
@@ -146,12 +146,28 @@ pip install -r requirements.txt
 
 ### 5. 与 cheat-on-content 融合
 
+> **2026-06-13 更新**：xhs-analytics 的公开页解析、图片下载、批量归档与账号汇总能力已合并到 cheat-on-content 官方 `xhs-explore` adapter，并提交 PR [#44](https://github.com/XBuilderLAB/cheat-on-content/pull/44)。
+> 如果你的内容项目已经安装 cheat-on-content，推荐直接使用官方 adapter；下面的本地 `adapter` 命令继续作为兼容入口保留。
+
 ```bash
 # 首次登录小红书 www 端（用于评论）
 .venv\Scripts\python.exe -m xhs_analytics.cli login-www --headful
 
 # 生成 cheat-on-content 风格的 report.md
 .venv\Scripts\python.exe -m xhs_analytics.cli adapter <note_id> <video_folder> --xsec-token <token>
+```
+
+上游官方 adapter 新增命令：
+
+```bash
+# 批量归档已发布笔记正文 + 图片
+python "$ADAPTER/review.py" archive data/raw/notes/my_notes.json data/raw/notes/archive 50
+
+# 账号级汇总
+python "$ADAPTER/review.py" summarize reports
+
+# 抓取单篇笔记并下载图片
+XHS_DOWNLOAD_IMAGES=1 python "$ADAPTER/review.py" note <note_id>
 ```
 
 ---
@@ -270,6 +286,7 @@ xhs-analytics/
 - [x] 小红书 www 端登录与公开详情抓取
 - [x] 单篇 / 批量正文 + 图片归档
 - [x] cheat-on-content adapter 融合
+- [x] 向上游 cheat-on-content 提 PR（[#44](https://github.com/XBuilderLAB/cheat-on-content/pull/44)）
 - [ ] 评论全量分页（受限于平台风控，持续探索）
 - [ ] 更多平台适配（抖音、B 站等，视需求）
 - [ ] 可视化 Dashboard
