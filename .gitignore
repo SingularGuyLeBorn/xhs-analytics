@@ -1,0 +1,7 @@
+cookies.json
+local_storage.json
+screenshots/
+*.log
+__pycache__/
+*.pyc
+.env
