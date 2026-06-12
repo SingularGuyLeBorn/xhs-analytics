@@ -19,7 +19,7 @@
 - **🌐 双端数据**：创作者中心后台（浏览/点赞/收藏/评论/分享）+ 前台公开页（标题/正文/图片/top 评论）。
 - **🍪 一次登录，长期复用**：扫码登录后 cookies 持久化到 `secrets/`，后续自动恢复会话。
 - **📦 批量归档**：一键把全部已发布笔记的**正文 + 图片**下载到本地，建立个人内容资产库。
-- **🎯 cheat-on-content 融合**：核心能力（公开页解析、批量归档、账号汇总）已向上游官方 `xhs-explore` adapter 提 PR；本地仍保留 `adapter` 命令作为兼容入口。
+- **🎯 cheat-on-content 融合**：核心能力（公开页解析、批量归档、账号汇总）已向上游官方 `xhs-explore` adapter 提 PR [#46](https://github.com/XBuilderLAB/cheat-on-content/pull/46)；本地仍保留 `adapter` 命令作为兼容入口。
 - **📊 本地报告**：基于原始数据生成本地 Markdown + HTML 汇总报告，支持自定义 Top / Latest 数量。
 - **🖥️ 系统 Chrome**：直接调用本机 Google Chrome，无需额外下载 Chromium。
 - **🧪 测试覆盖**：核心公开页解析、API 拦截逻辑均有单元测试。
@@ -146,7 +146,7 @@ pip install -r requirements.txt
 
 ### 5. 与 cheat-on-content 融合
 
-> **2026-06-13 更新**：xhs-analytics 的公开页解析、图片下载、批量归档与账号汇总能力已迁移到 cheat-on-content 的 `xhs-explore` adapter，改动保存在个人 fork 的 [`feat/xhs-explore-enhance`](https://github.com/SingularGuyLeBorn/cheat-on-content/tree/feat/xhs-explore-enhance) 分支（PR 已撤回，不再向上游提交）。
+> **2026-06-13 更新**：xhs-analytics 的公开页解析、图片下载、批量归档与账号汇总能力已迁移到 cheat-on-content 的 `xhs-explore` adapter，并提交上游 PR [#46](https://github.com/XBuilderLAB/cheat-on-content/pull/46)。改动同时保存在个人 fork 的 [`feat/xhs-explore-enhance`](https://github.com/SingularGuyLeBorn/cheat-on-content/tree/feat/xhs-explore-enhance) 分支。
 > 如果你的内容项目已经安装 cheat-on-content，推荐直接使用官方 adapter；下面的本地 `adapter` 命令继续作为兼容入口保留。
 
 ```bash
@@ -286,7 +286,7 @@ xhs-analytics/
 - [x] 小红书 www 端登录与公开详情抓取
 - [x] 单篇 / 批量正文 + 图片归档
 - [x] cheat-on-content adapter 融合
-- [x] 向上游 cheat-on-content 提 PR（已撤回，改动保留在 fork 分支）
+- [x] 向上游 cheat-on-content 提 PR（[#46](https://github.com/XBuilderLAB/cheat-on-content/pull/46)）
 - [ ] 评论全量分页（受限于平台风控，持续探索）
 - [ ] 更多平台适配（抖音、B 站等，视需求）
 - [ ] 可视化 Dashboard
