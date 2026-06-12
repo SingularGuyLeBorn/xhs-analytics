@@ -146,7 +146,7 @@ pip install -r requirements.txt
 
 ### 5. 与 cheat-on-content 融合
 
-> **2026-06-13 更新**：xhs-analytics 的公开页解析、图片下载、批量归档与账号汇总能力已合并到 cheat-on-content 官方 `xhs-explore` adapter，并提交 PR [#45](https://github.com/XBuilderLAB/cheat-on-content/pull/45)。
+> **2026-06-13 更新**：xhs-analytics 的公开页解析、图片下载、批量归档与账号汇总能力已迁移到 cheat-on-content 的 `xhs-explore` adapter，改动保存在个人 fork 的 [`feat/xhs-explore-enhance`](https://github.com/SingularGuyLeBorn/cheat-on-content/tree/feat/xhs-explore-enhance) 分支（PR 已撤回，不再向上游提交）。
 > 如果你的内容项目已经安装 cheat-on-content，推荐直接使用官方 adapter；下面的本地 `adapter` 命令继续作为兼容入口保留。
 
 ```bash
@@ -286,7 +286,7 @@ xhs-analytics/
 - [x] 小红书 www 端登录与公开详情抓取
 - [x] 单篇 / 批量正文 + 图片归档
 - [x] cheat-on-content adapter 融合
-- [x] 向上游 cheat-on-content 提 PR（[#45](https://github.com/XBuilderLAB/cheat-on-content/pull/45)）
+- [x] 向上游 cheat-on-content 提 PR（已撤回，改动保留在 fork 分支）
 - [ ] 评论全量分页（受限于平台风控，持续探索）
 - [ ] 更多平台适配（抖音、B 站等，视需求）
 - [ ] 可视化 Dashboard
