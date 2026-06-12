@@ -5,8 +5,8 @@ from contextlib import contextmanager
 
 from playwright.sync_api import sync_playwright, Page, Response, Browser, BrowserContext
 
-import config
-from auth import load_cookies, load_local_storage, has_login_cookie
+from . import config
+from .auth import load_cookies, load_local_storage, has_login_cookie
 
 
 class XhsSession:
@@ -264,6 +264,110 @@ class XhsApi:
                 window.scrollBy(0, distance);
             }
         """, distance)
+
+    def _capture_api(self, page_url: str, api_pattern: str, timeout: int = 30000) -> Optional[Dict[str, Any]]:
+        """
+        通用 helper: 打开页面并捕获包含指定 pattern 的第一个 API 响应.
+        返回解析后的 JSON dict,失败返回 None.
+        """
+        try:
+            print(f"[api] 正在打开页面: {page_url}")
+            with self.page.expect_response(
+                lambda r: api_pattern in r.url,
+                timeout=timeout
+            ) as response_info:
+                self.page.goto(page_url, wait_until="domcontentloaded", timeout=timeout)
+
+            response = response_info.value
+            data = response.json()
+            print(f"[api] 捕获 API: {response.url}")
+            time.sleep(0.5)
+            return data
+        except Exception as e:
+            print(f"[api] 捕获 API 失败: {e}")
+            return None
+
+    def get_account_overview(self) -> Dict[str, Any]:
+        """
+        账号概览: 访问 statistics/account/v2,返回 7 日/30 日核心数据.
+        包含: 观看、互动、涨粉、发布、人均观看时长等.
+        """
+        url = "https://creator.xiaohongshu.com/statistics/account/v2"
+        api_pattern = "/api/galaxy/v2/creator/datacenter/account/base"
+        data = self._capture_api(url, api_pattern)
+        if not data:
+            return {}
+        return {
+            "success": data.get("success", False),
+            "seven": data.get("data", {}).get("seven", {}),
+            "thirty": data.get("data", {}).get("thirty", {}),
+        }
+
+    def get_content_analysis(self, page_size: int = 20, page_num: int = 1) -> Dict[str, Any]:
+        """
+        内容分析: 访问 statistics/data-analysis,返回笔记分析列表.
+        包含: 曝光(imp_count)、阅读(read_count)、封面点击率(coverClickRate)、
+              点赞(like_count)、收藏(fav_count)、评论(comment_count)、分享(share_count)等.
+        """
+        url = "https://creator.xiaohongshu.com/statistics/data-analysis"
+        api_pattern = "/api/galaxy/creator/datacenter/note/analyze/list"
+        data = self._capture_api(url, api_pattern)
+        if not data:
+            return {}
+        return {
+            "success": data.get("success", False),
+            "notes": data.get("data", {}).get("note_infos", []),
+        }
+
+    def get_note_statistics(self, note_id: str) -> Dict[str, Any]:
+        """
+        单篇笔记创作者中心统计: 访问 statistics/note-detail?noteId=...
+        返回: 浏览量、点赞、收藏、评论、分享、标签、分时数据、粉丝互动率等.
+        """
+        url = f"https://creator.xiaohongshu.com/statistics/note-detail?noteId={note_id}"
+        api_pattern = "/api/galaxy/creator/datacenter/note/base"
+        data = self._capture_api(url, api_pattern)
+        if not data:
+            return {}
+        return {
+            "success": data.get("success", False),
+            "note_id": note_id,
+            "data": data.get("data", {}),
+        }
+
+    def get_note_trend(self, note_id: str) -> Dict[str, Any]:
+        """
+        单篇笔记受众趋势: 访问 statistics/note-detail?noteId=...,
+        拦截 /api/galaxy/creator/datacenter/note/analyze/audience/trend API.
+        返回: 趋势列表(trend_list)、弹幕列表(danmaku_list)、图片列表等.
+        注意: 部分老笔记可能返回 no_data.
+        """
+        url = f"https://creator.xiaohongshu.com/statistics/note-detail?noteId={note_id}"
+        api_pattern = "/api/galaxy/creator/datacenter/note/analyze/audience/trend"
+        data = self._capture_api(url, api_pattern)
+        if not data:
+            return {}
+        return {
+            "success": data.get("success", False),
+            "note_id": note_id,
+            "data": data.get("data", {}),
+        }
+
+    def get_fans_data(self) -> Dict[str, Any]:
+        """
+        粉丝数据: 访问 statistics/fans-data,返回粉丝概览.
+        包含: 粉丝总数、新增、流失、趋势等.
+        """
+        url = "https://creator.xiaohongshu.com/statistics/fans-data"
+        api_pattern = "/api/galaxy/creator/data/fans/overall_new"
+        data = self._capture_api(url, api_pattern)
+        if not data:
+            return {}
+        return {
+            "success": data.get("success", False),
+            "seven": data.get("data", {}).get("seven", {}),
+            "thirty": data.get("data", {}).get("thirty", {}),
+        }
 
 
 @contextmanager

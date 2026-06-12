@@ -1,7 +1,10 @@
 cookies.json
 local_storage.json
+secrets/
 screenshots/
 *.log
 __pycache__/
 *.pyc
 .env
+.venv/
+data/

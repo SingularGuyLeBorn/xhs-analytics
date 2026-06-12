@@ -4,7 +4,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright, Page, BrowserContext
 
-import config
+from . import config
 
 
 class BrowserSession:
@@ -218,6 +218,105 @@ def save_current_session(page: Page):
     page.reload(wait_until="networkidle", timeout=30000)
     save_cookies(page.context)
     save_local_storage(page)
+
+
+def has_www_login_cookie(context: BrowserContext) -> bool:
+    """检查 cookies 中是否有小红书 www 端登录态"""
+    try:
+        cookies = context.cookies()
+        names = {c.get("name", "") for c in cookies}
+        # www 端登录态常见标记;web_session 是核心登录凭证
+        login_markers = {"web_session", "webId", "a1"}
+        found = login_markers & names
+        if found:
+            print(f"[auth] 检测到 www 端登录 cookie: {found}")
+        return bool(found)
+    except Exception:
+        return False
+
+
+def is_www_logged_in(page: Page) -> bool:
+    """通过页面 URL/元素判断 www 端是否已登录"""
+    try:
+        if has_www_login_cookie(page.context):
+            return True
+        url = page.url
+        if "/login" not in url:
+            # 如果不在登录页且 cookie 里有用户头像/用户名相关元素也可视为登录
+            text_indicators = ["我的", "关注", "发现", "推荐"]
+            for text in text_indicators:
+                if page.locator(f"text={text}").count() > 0:
+                    return True
+        return False
+    except Exception as e:
+        print(f"[auth] www 登录检测异常: {e}")
+        return False
+
+
+def wait_for_www_login(page: Page, timeout_seconds: int = 120) -> bool:
+    """轮询等待用户完成 www 端登录"""
+    print(f"[auth] 等待 www 端登录完成,最多 {timeout_seconds} 秒...")
+    for i in range(timeout_seconds // 2):
+        time.sleep(2)
+        if i > 0 and i % 5 == 0:
+            print(f"[auth] 已等待 {i * 2} 秒,请完成扫码登录...")
+        if is_www_logged_in(page):
+            return True
+    return False
+
+
+def login_www(headless: bool = config.HEADLESS, manual: bool = True) -> BrowserSession:
+    """
+    登录小红书 www 端(用于获取评论等公开/半公开数据).
+    如果本地有有效 www cookies 会先尝试恢复;否则打开浏览器扫码登录.
+    """
+    p = sync_playwright().start()
+    browser = p.chromium.launch(
+        headless=headless,
+        channel="chrome",
+        args=["--disable-blink-features=AutomationControlled"]
+    )
+    context = browser.new_context(
+        viewport={"width": 1280, "height": 800},
+        user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    )
+    context.add_init_script("""
+        Object.defineProperty(navigator, 'webdriver', {
+            get: () => undefined
+        });
+    """)
+
+    page = context.new_page()
+
+    # 先加载 www cookies
+    has_cookies = load_cookies(context, path=config.WWW_COOKIES_FILE)
+
+    print(f"[auth] 正在打开 {config.XHS_WWW_LOGIN_URL}")
+    page.goto(config.XHS_WWW_LOGIN_URL, wait_until="networkidle", timeout=60000)
+
+    if is_www_logged_in(page):
+        print("[auth] www cookies 有效,已恢复登录状态")
+        save_cookies(context, path=config.WWW_COOKIES_FILE)
+        return BrowserSession(p, browser, context, page)
+
+    print("[auth] www cookies 失效或不存在,请扫码登录")
+
+    if wait_for_www_login(page, timeout_seconds=120):
+        print("[auth] www 登录成功(自动检测)")
+    elif manual:
+        if not manual_save_prompt(page, context):
+            session = BrowserSession(p, browser, context, page)
+            session.close()
+            raise TimeoutError("www 端登录超时或用户取消")
+    else:
+        print("[auth] 等待 www 登录超时")
+        session = BrowserSession(p, browser, context, page)
+        session.close()
+        raise TimeoutError("www 端登录超时")
+
+    page.reload(wait_until="networkidle", timeout=30000)
+    save_cookies(context, path=config.WWW_COOKIES_FILE)
+    return BrowserSession(p, browser, context, page)
 
 
 if __name__ == "__main__":
